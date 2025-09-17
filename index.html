@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gerador de Orçamentos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] } } } }</script>
+  <!-- jsPDF + AutoTable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .card { box-shadow: 0 10px 20px rgba(0,0,0,.06); }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-2xl font-bold tracking-tight">Gerador de Orçamentos</h1>
+      <button id="btnGerar" class="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition">Gerar PDF</button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+    <div class="grid md:grid-cols-3 gap-6">
+      <!-- Emissor -->
+      <div class="md:col-span-1 card bg-white rounded-2xl p-5">
+        <h2 class="font-semibold text-slate-800 mb-3">Dados do Emissor</h2>
+        <div class="space-y-3">
+          <label class="block text-sm">Nome / Empresa
+            <input id="emissor" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="RENAN SANTOS" value="RENAN SANTOS" />
+          </label>
+          <label class="block text-sm">Telefone / WhatsApp
+            <input id="emissorContato" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="(63) 9 0000-0000" />
+          </label>
+          <label class="block text-sm">E-mail
+            <input id="emissorEmail" type="email" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="email@exemplo.com" />
+          </label>
+          <label class="block text-sm">Endereço (opcional)
+            <input id="emissorEndereco" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Rua, nº, bairro, cidade" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Cliente e Orçamento -->
+      <div class="md:col-span-2 card bg-white rounded-2xl p-5">
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <h2 class="font-semibold text-slate-800 mb-3">Dados do Cliente</h2>
+            <label class="block text-sm">Cliente
+              <input id="cliente" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="FISIOMED" value="FISIOMED" />
+            </label>
+            <div class="mt-3 grid grid-cols-2 gap-3">
+              <label class="block text-sm">Contato
+                <input id="clienteContato" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="(63) 9 0000-0000" />
+              </label>
+              <label class="block text-sm">E-mail
+                <input id="clienteEmail" type="email" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="contato@cliente.com" />
+              </label>
+            </div>
+          </div>
+          <div>
+            <h2 class="font-semibold text-slate-800 mb-3">Informações do Orçamento</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block text-sm">Nº Orçamento
+                <input id="numero" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+              </label>
+              <label class="block text-sm">Data de Emissão
+                <input id="dataEmissao" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" />
+              </label>
+            </div>
+            <label class="block text-sm mt-3">Validade (dias)
+              <input id="validadeDias" type="number" min="1" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" value="7" />
+            </label>
+            <label class="block text-sm mt-3">Observações
+              <textarea id="obs" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2" placeholder="Condições de pagamento, prazos, garantia, etc."></textarea>
+            </label>
+          </div>
+        </div>
+
+        <!-- Itens -->
+        <div class="mt-6">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-slate-800">Itens do Orçamento</h2>
+            <div class="space-x-2">
+              <button id="btnAddItem" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50">Adicionar Item</button>
+              <button id="btnLimpar" class="px-3 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50">Limpar Itens</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto mt-3">
+            <table class="w-full text-sm" id="tabelaItens">
+              <thead>
+                <tr class="bg-slate-100 text-left">
+                  <th class="p-2">Descrição</th>
+                  <th class="p-2 w-24">Qtd</th>
+                  <th class="p-2 w-36">Preço Unitário (R$)</th>
+                  <th class="p-2 w-36">Total (R$)</th>
+                  <th class="p-2 w-12"></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="flex flex-col md:flex-row md:items-center md:justify-end gap-3 mt-4">
+            <div class="text-right">
+              <div class="text-slate-500 text-sm">Subtotal</div>
+              <div id="subtotal" class="text-lg font-semibold">R$ 0,00</div>
+            </div>
+            <div class="text-right">
+              <div class="text-slate-500 text-sm">Descontos</div>
+              <input id="desconto" type="number" min="0" step="0.01" class="w-40 rounded-xl border border-slate-300 px-3 py-2 text-right" placeholder="0,00" />
+            </div>
+            <div class="text-right">
+              <div class="text-slate-500 text-sm">Total Geral</div>
+              <div id="total" class="text-2xl font-bold">R$ 0,00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-xs text-slate-500 mt-6">Dica: preencha os campos, ajuste os itens e clique em <b>Gerar PDF</b>. O número do orçamento é sugerido automaticamente com base na data/hora atual.</p>
+  </main>
+
+  <script>
+    const moedaBR = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    const tabela = document.querySelector('#tabelaItens tbody');
+    const subtotalEl = document.getElementById('subtotal');
+    const totalEl = document.getElementById('total');
+    const descontoEl = document.getElementById('desconto');
+
+    function sugereNumero() {
+      const d = new Date();
+      return `ORC-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    document.getElementById('numero').value = sugereNumero();
+    document.getElementById('dataEmissao').valueAsDate = new Date();
+
+    function addItem(descricao = '', qtd = 1, unit = 0) {
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-200';
+      tr.innerHTML = `
+        <td class="p-2"><input class="w-full px-2 py-1 rounded-lg border border-slate-300" value="${descricao}" placeholder="Descrição do item"/></td>
+        <td class="p-2"><input type="number" min="1" step="1" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-right" value="${qtd}"/></td>
+        <td class="p-2"><input type="number" min="0" step="0.01" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-right" value="${Number(unit).toFixed(2)}"/></td>
+        <td class="p-2 align-middle text-right font-medium">R$ 0,00</td>
+        <td class="p-2 text-right"><button title="Remover" class="text-rose-600 hover:text-rose-700 font-bold">×</button></td>
+      `;
+      tabela.appendChild(tr);
+      recalc();
+    }
+
+    function recalc() {
+      let subtotal = 0;
+      [...tabela.querySelectorAll('tr')].forEach(tr => {
+        const inputs = tr.querySelectorAll('input');
+        const qtd = Number(inputs[1].value || 0);
+        const unit = Number(inputs[2].value || 0);
+        const total = qtd * unit;
+        subtotal += total;
+        tr.children[3].textContent = moedaBR.format(total);
+      });
+      subtotalEl.textContent = moedaBR.format(subtotal);
+
+      const desc = Number((descontoEl.value || '').replace(',', '.')) || 0;
+      const total = Math.max(0, subtotal - desc);
+      totalEl.textContent = moedaBR.format(total);
+    }
+
+    tabela.addEventListener('input', recalc);
+    descontoEl.addEventListener('input', recalc);
+    document.getElementById('btnAddItem').addEventListener('click', () => addItem());
+    document.getElementById('btnLimpar').addEventListener('click', () => { tabela.innerHTML=''; recalc(); });
+
+    // Itens padrão solicitados pelo usuário
+    addItem('Cabo HDMI 10m', 1, 70);
+    addItem('Serviço de manutenção e ajuste no computador', 1, 130);
+
+    // Geração do PDF
+    document.getElementById('btnGerar').addEventListener('click', () => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+      const emissor = document.getElementById('emissor').value.trim();
+      const emissorContato = document.getElementById('emissorContato').value.trim();
+      const emissorEmail = document.getElementById('emissorEmail').value.trim();
+      const emissorEndereco = document.getElementById('emissorEndereco').value.trim();
+      const cliente = document.getElementById('cliente').value.trim();
+      const clienteContato = document.getElementById('clienteContato').value.trim();
+      const clienteEmail = document.getElementById('clienteEmail').value.trim();
+      const numero = document.getElementById('numero').value.trim() || sugereNumero();
+      const dataEmissao = document.getElementById('dataEmissao').value;
+      const validadeDias = Number(document.getElementById('validadeDias').value || 7);
+      const obs = document.getElementById('obs').value.trim();
+
+      // Cabeçalho
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(18);
+      doc.text('ORÇAMENTO', 40, 50);
+
+      doc.setFontSize(10);
+      doc.setFont('helvetica','normal');
+      doc.text(`Nº: ${numero}`, 40, 70);
+      const emissaoFmt = dataEmissao ? new Date(dataEmissao+'T00:00:00').toLocaleDateString('pt-BR') : new Date().toLocaleDateString('pt-BR');
+      doc.text(`Data de Emissão: ${emissaoFmt}`, 40, 85);
+      doc.text(`Validade: ${validadeDias} dia(s)`, 40, 100);
+
+      // Bloco Emissor/Cliente
+      const colunaDireitaX = 320;
+      doc.setFont('helvetica','bold');
+      doc.text('Emissor', 40, 130);
+      doc.setFont('helvetica','normal');
+      doc.text([emissor || '-', emissorContato || '-', emissorEmail || '-', emissorEndereco || '-'], 40, 145);
+
+      doc.setFont('helvetica','bold');
+      doc.text('Cliente', colunaDireitaX, 130);
+      doc.setFont('helvetica','normal');
+      doc.text([cliente || '-', clienteContato || '-', clienteEmail || '-'], colunaDireitaX, 145);
+
+      // Tabela de itens
+      const rows = [...tabela.querySelectorAll('tr')].map(tr => {
+        const [descInp, qtdInp, unitInp] = tr.querySelectorAll('input');
+        const qtd = Number(qtdInp.value || 0);
+        const unit = Number(unitInp.value || 0);
+        const total = qtd * unit;
+        return [descInp.value || '-', String(qtd), moedaBR.format(unit), moedaBR.format(total)];
+      });
+
+      doc.autoTable({
+        startY: 210,
+        head: [['Descrição', 'Qtd', 'Preço Unitário', 'Total']],
+        body: rows,
+        styles: { fontSize: 10, cellPadding: 6 },
+        headStyles: { fillColor: [241, 245, 249], textColor: 0, halign: 'left' },
+        columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+        didDrawPage(data) {
+          // nada
+        }
+      });
+
+      // Subtotal / Desconto / Total
+      const y = doc.lastAutoTable.finalY + 10;
+      const subtotalText = document.getElementById('subtotal').textContent;
+      const desconto = Number((descontoEl.value || '').replace(',', '.')) || 0;
+      const descontoText = moedaBR.format(desconto);
+      const totalText = document.getElementById('total').textContent;
+
+      doc.setFont('helvetica','normal');
+      doc.text(`Subtotal: ${subtotalText}`, 330, y + 10);
+      doc.text(`Descontos: ${descontoText}`, 330, y + 28);
+
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(12);
+      doc.text(`TOTAL GERAL: ${totalText}`, 330, y + 50);
+
+      // Observações
+      if (obs) {
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(11);
+        doc.text('Observações', 40, y + 80);
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(10);
+        const obsLines = doc.splitTextToSize(obs, 515);
+        doc.text(obsLines, 40, y + 95);
+      }
+
+      // Assinatura
+      const assinaturaY = Math.min(780, (obs ? y + 140 : y + 100));
+      doc.setFont('helvetica','normal');
+      doc.text('Assinatura: ________________________________', 40, assinaturaY);
+
+      doc.save(`${numero}.pdf`);
+    });
+  </script>
+</body>
+</html>
